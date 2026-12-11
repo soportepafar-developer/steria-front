@@ -13,8 +13,7 @@ export const authGuard: CanActivateFn = (route, state) => {
 
     if (requiereCambio) {
       if (!esRutaCambio) {
-        router.navigate(['/cambiar-contrasena']);
-        return false;
+        return router.createUrlTree(['/cambiar-contrasena']);
       }
       return true;
     } else {
@@ -22,7 +21,9 @@ export const authGuard: CanActivateFn = (route, state) => {
     }
   } else {
     const expirado = auth.limpiarSiExpirado();
-    router.navigate(['/login'], expirado ? { queryParams: { expired: 'true' } } : undefined);
-    return false;
+    return router.createUrlTree(
+      ['/login'],
+      expirado ? { queryParams: { expired: 'true' } } : undefined,
+    );
   }
 };

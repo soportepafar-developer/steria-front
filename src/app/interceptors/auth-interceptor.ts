@@ -1,11 +1,19 @@
 import { HttpInterceptorFn, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { catchError, of, throwError } from 'rxjs';
+import { EMPTY, catchError, of, throwError } from 'rxjs';
+import { AuthService } from '../services/auth/authService';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const isLoginReq = req.url.includes('/auth/login');
+
+  // Si el token ya expiró localmente, redirigir de inmediato sin esperar un 401 del servidor
+  if (!isLoginReq && auth.tieneTokenExpirado()) {
+    auth.expirarSesion();
+    return EMPTY;
+  }
+
   const token = localStorage.getItem('token_geo');
-  const router = inject(Router);
 
   let authReq = req;
   if (token) {
@@ -57,11 +65,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         }
       }
 
-      if (error.status === 401 && !req.url.includes('/auth/login')) {
-        // Token inválido o expirado, limpiar y mandar a login con parámetro explicativo
-        localStorage.removeItem('token_geo');
-        localStorage.removeItem('user_geo');
-        router.navigate(['/login'], { queryParams: { expired: 'true' } });
+      if (error.status === 401 && !isLoginReq) {
+        // Token inválido o expirado, limpiar y mandar a login de forma centralizada
+        auth.expirarSesion();
       }
       return throwError(() => error);
     })

@@ -13,6 +13,21 @@ export class AuthService {
   private router = inject(Router);
   private toastService = inject(ToastService);
   private URL_API = `${environment.apiUrl}/auth`;
+  private expirationTimer: ReturnType<typeof setTimeout> | null = null;
+  private expirando = false;
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const verificarAlVolver = () => {
+        if (document.visibilityState !== 'hidden' && this.tieneTokenExpirado()) {
+          this.expirarSesion();
+        }
+      };
+      document.addEventListener('visibilitychange', verificarAlVolver);
+      window.addEventListener('focus', verificarAlVolver);
+      this.programarExpiracion();
+    }
+  }
 
   private getStoredUser() {
     const data = localStorage.getItem('user_geo');
@@ -28,9 +43,16 @@ export class AuthService {
     try {
       const parts = token.split('.');
       if (parts.length !== 3) return null;
-      const payloadDecoded = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'));
+      let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const pad = base64.length % 4;
+      if (pad) {
+        base64 += '='.repeat(4 - pad);
+      }
+      const binary = atob(base64);
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      const payloadDecoded = new TextDecoder().decode(bytes);
       return JSON.parse(payloadDecoded);
-    } catch (e) {
+    } catch {
       return null;
     }
   }
@@ -72,6 +94,8 @@ export class AuthService {
           }
           localStorage.setItem('user_geo', JSON.stringify(user));
           this.currentUser.set(user);
+          this.expirando = false;
+          this.programarExpiracion();
         }
       })
     );
@@ -85,6 +109,8 @@ export class AuthService {
           user.cambiar_password = false;
           localStorage.setItem('user_geo', JSON.stringify(user));
           this.currentUser.set(user);
+          this.expirando = false;
+          this.programarExpiracion();
         }
       })
     );
@@ -108,7 +134,11 @@ export class AuthService {
     if (this.cachedToken !== token) {
       this.cachedToken = token;
       const payload = this.decodeToken(token);
-      this.cachedExpMs = payload && typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+      if (!payload) {
+        this.cachedExpMs = 0; // Token corrupto o ilegible: tratar como expirado
+      } else {
+        this.cachedExpMs = typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+      }
     }
     if (this.cachedExpMs === null) return false;
     return Date.now() >= this.cachedExpMs;
@@ -120,21 +150,86 @@ export class AuthService {
     return !!token && !this.isTokenExpired(token);
   }
 
+  tieneTokenExpirado(): boolean {
+    const token = localStorage.getItem('token_geo');
+    return !!token && this.isTokenExpired(token);
+  }
+
+  private limpiarTimer() {
+    if (this.expirationTimer !== null) {
+      clearTimeout(this.expirationTimer);
+      this.expirationTimer = null;
+    }
+  }
+
+  private programarExpiracion() {
+    this.limpiarTimer();
+    const token = localStorage.getItem('token_geo');
+    if (!token) return;
+
+    if (this.isTokenExpired(token)) {
+      this.expirarSesion();
+      return;
+    }
+
+    if (this.cachedExpMs !== null) {
+      const remainingMs = this.cachedExpMs - Date.now();
+      const MAX_TIMEOUT = 2147483647;
+      if (remainingMs > 0 && remainingMs <= MAX_TIMEOUT) {
+        this.expirationTimer = setTimeout(() => {
+          if (this.tieneTokenExpirado()) {
+            this.expirarSesion();
+          }
+        }, remainingMs + 250);
+      }
+    }
+  }
+
   // Limpia la sesión si había un token guardado que ya expiró
   limpiarSiExpirado(): boolean {
     const token = localStorage.getItem('token_geo');
     if (token && this.isTokenExpired(token)) {
+      this.limpiarTimer();
       localStorage.removeItem('token_geo');
       localStorage.removeItem('user_geo');
+      this.cachedToken = null;
+      this.cachedExpMs = null;
       this.currentUser.set(null);
       return true;
     }
     return false;
   }
 
-  logout(mostrarToast = true) {
+  expirarSesion() {
+    if (this.expirando) return;
+    this.expirando = true;
+    this.limpiarTimer();
     localStorage.removeItem('token_geo');
     localStorage.removeItem('user_geo');
+    this.cachedToken = null;
+    this.cachedExpMs = null;
+    this.currentUser.set(null);
+
+    if (!this.router.url.startsWith('/login')) {
+      this.router
+        .navigate(['/login'], {
+          queryParams: { expired: 'true' },
+          replaceUrl: true,
+        })
+        .finally(() => {
+          this.expirando = false;
+        });
+    } else {
+      this.expirando = false;
+    }
+  }
+
+  logout(mostrarToast = true) {
+    this.limpiarTimer();
+    localStorage.removeItem('token_geo');
+    localStorage.removeItem('user_geo');
+    this.cachedToken = null;
+    this.cachedExpMs = null;
     this.currentUser.set(null);
     this.router.navigate(['/login']);
     if (mostrarToast) {
