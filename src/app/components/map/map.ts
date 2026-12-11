@@ -21,6 +21,7 @@ import { GisMathService } from '../../services/gis/gisMathService';
 import { ConfigService } from '../../services/config/configService';
 import { MapAnalysisService } from '../../services/map/mapAnalysisService';
 import { MapMarkerService } from '../../services/map/mapMarkerService';
+import { TransporteService } from '../../services/transporte/transporteService';
 import { Polygons } from '../polygons/polygons';
 import { ProjectManager } from '../project-manager/project-manager';
 import '@geoman-io/leaflet-geoman-free';
@@ -43,6 +44,7 @@ export class Map implements AfterViewInit {
   public configService = inject(ConfigService);
   private analysisService = inject(MapAnalysisService);
   private markerService = inject(MapMarkerService);
+  public transporteService = inject(TransporteService);
 
   public leyendaAbierta = signal(true);
   public analisisFigura = signal<any | null>(null);
@@ -87,12 +89,14 @@ export class Map implements AfterViewInit {
     return (
       (c.operaciones && !c.poblacion && this.gis.getEstadosConDatos().length > 0) ||
       (c.regiones && !c.operaciones) ||
-      c.poblacion
+      c.poblacion ||
+      c.transporte
     );
   }
 
   get tituloLeyenda(): string {
     const c = this.gis.capasVisibles();
+    if (c.transporte) return 'Parque Automotor';
     if (c.poblacion && (c.regiones || c.operaciones)) return 'Leyenda';
     if (c.poblacion) return 'Demografía';
     if (c.regiones) return 'Zonas Regionales';
@@ -214,7 +218,8 @@ export class Map implements AfterViewInit {
 
     effect(() => {
       const estado = this.gis.capasVisibles();
-      const analisis = this.analisisFigura(); // Hace que este efecto reaccione cuando se enfoca/desenfoca un polígono
+      const analisis = this.analisisFigura();
+      this.transporteService.transporteSignal(); // Hace que este efecto reaccione cuando se enfoca/desenfoca un polígono
       if (!this.map) return;
 
       // --- LÓGICA CAPA COTAS ---
@@ -267,7 +272,7 @@ export class Map implements AfterViewInit {
       if (this.layerAggregated) this.layerAggregated.clearLayers();
 
       // --- LÓGICA CAPA 1 (GEOMETRÍA) ---
-      if (estado.regiones || estado.operaciones || estado.poblacion) {
+      if (estado.regiones || estado.operaciones || estado.poblacion || estado.transporte) {
         if (estado.poblacion) {
           this.aplicarEstiloPoblacion();
         } else {
@@ -304,6 +309,8 @@ export class Map implements AfterViewInit {
         } else {
           this.renderStateTotals(estado.detalleOperaciones);
         }
+      } else if (estado.transporte) {
+        this.markerService.renderTransporteTotals(this.map, this.layerAggregated);
       } else if (estado.regiones || estado.poblacion) {
         const { zoomParroquias } = this.configService.configSignal().mapa;
         if (zoom >= zoomParroquias) {
@@ -449,7 +456,7 @@ export class Map implements AfterViewInit {
             const capas = this.gis.capasVisibles();
             // En zoom >= 8.5 con Demografía, las parroquias manejan el hover; regiones solo dibuja el contorno
             if (capas.poblacion && this.gis.zoomLevel() >= 8.5) return;
-            if (capas.regiones || capas.operaciones || capas.poblacion) {
+            if (capas.regiones || capas.operaciones || capas.poblacion || capas.transporte) {
               (layer as L.Path).setStyle({
                 weight: 3,
                 color: '#ffffff',
@@ -459,15 +466,25 @@ export class Map implements AfterViewInit {
                 (layer as any).bringToFront();
               }
               const nombre = feature.properties.estado || feature.properties.name || '';
-              const regionNombre = this.gis.obtenerRegion(nombre) || '';
-              const regionText = regionNombre ? `Región: ${regionNombre}` : '';
-              const mostrarPob = capas.poblacion;
-              this.mostrarHoverInfo(nombre, regionText, e.containerPoint, {
-                regionColor: regionNombre
-                  ? this.gis.COLORES_REGIONES_SIGNAL()[regionNombre]
-                  : undefined,
-                poblacion: mostrarPob ? this.poblacionData[nombre] || 0 : undefined,
-              });
+              if (capas.transporte) {
+                const regT = this.transporteService.getRegionPorEstado(nombre);
+                const subT = regT
+                  ? `${regT.region} · ${regT.operativos} op. / ${regT.enTaller} taller`
+                  : 'Sin asignación de flota';
+                this.mostrarHoverInfo(nombre, subT, e.containerPoint, {
+                  regionColor: regT?.color,
+                });
+              } else {
+                const regionNombre = this.gis.obtenerRegion(nombre) || '';
+                const regionText = regionNombre ? `Región: ${regionNombre}` : '';
+                const mostrarPob = capas.poblacion;
+                this.mostrarHoverInfo(nombre, regionText, e.containerPoint, {
+                  regionColor: regionNombre
+                    ? this.gis.COLORES_REGIONES_SIGNAL()[regionNombre]
+                    : undefined,
+                  poblacion: mostrarPob ? this.poblacionData[nombre] || 0 : undefined,
+                });
+              }
             }
           });
 
@@ -504,7 +521,7 @@ export class Map implements AfterViewInit {
       });
 
       const estado = this.gis.capasVisibles();
-      if (estado.regiones || estado.operaciones || estado.poblacion) {
+      if (estado.regiones || estado.operaciones || estado.poblacion || estado.transporte) {
         this.capaGeoJsonRegiones.addTo(this.map);
         if (estado.poblacion) {
           this.aplicarEstiloPoblacion();
@@ -813,6 +830,18 @@ export class Map implements AfterViewInit {
     const capas = this.gis.capasVisibles();
     const hayCapasEspeciales = capas.cotas || capas.electricidad || capas.vias;
     const nombre = f?.properties?.estado || f?.properties?.name;
+
+    if (capas.transporte) {
+      const regT = this.transporteService.getRegionPorEstado(nombre);
+      return {
+        fill: true,
+        fillColor: regT ? regT.color : 'transparent',
+        weight: regT ? 1.5 : 0.5,
+        opacity: regT ? 1 : 0.3,
+        color: '#FFFFFF',
+        fillOpacity: regT ? (hayCapasEspeciales ? 0.3 : 0.7) : 0,
+      };
+    }
 
     if (capas.poblacion) {
       const combinadoRegiones = capas.regiones && !capas.operaciones;

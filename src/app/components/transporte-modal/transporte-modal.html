@@ -1,0 +1,82 @@
+<div class="transporte-backdrop" *ngIf="visible" (click)="cerrar()">
+  <div class="transporte-modal" (click)="$event.stopPropagation()">
+    <div class="tm-header">
+      <div class="tm-title-group">
+        <div class="tm-icon-box">
+          <i class="fas fa-truck"></i>
+        </div>
+        <div>
+          <h3>Parque Automotor por Región</h3>
+          <p>Edición directa de vehículos operativos y en taller</p>
+        </div>
+      </div>
+      <button class="tm-close-btn" (click)="cerrar()" title="Cerrar">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="tm-body">
+      <table class="tm-table">
+        <thead>
+          <tr>
+            <th>Región</th>
+            <th class="text-center">Operativos</th>
+            <th class="text-center">En Taller</th>
+            <th class="text-center">Total</th>
+            <th class="text-right">Operatividad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of draft">
+            <td>
+              <div class="tm-region-cell">
+                <span class="tm-dot" [style.backgroundColor]="r.color"></span>
+                <div>
+                  <strong>{{ r.region }}</strong>
+                  <small>{{ r.estados.join(', ') }}</small>
+                </div>
+              </div>
+            </td>
+            <td class="text-center">
+              <input type="number" min="0" class="tm-num-input" [(ngModel)]="r.operativos" />
+            </td>
+            <td class="text-center">
+              <input type="number" min="0" class="tm-num-input" [(ngModel)]="r.enTaller" />
+            </td>
+            <td class="text-center tm-total-cell">{{ getTotalFila(r) }}</td>
+            <td class="text-right">
+              <span
+                class="tm-pct-badge"
+                [class.high]="getPctFila(r) >= 80"
+                [class.mid]="getPctFila(r) >= 65 && getPctFila(r) < 80"
+                [class.low]="getPctFila(r) < 65">
+                {{ getPctFila(r) }}%
+              </span>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>TOTAL GENERAL</td>
+            <td class="text-center tm-op-sum">{{ totalOperativos }}</td>
+            <td class="text-center tm-taller-sum">{{ totalEnTaller }}</td>
+            <td class="text-center tm-grand-sum">{{ totalGeneral }}</td>
+            <td class="text-right">{{ pctGeneral }}%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="tm-footer">
+      <button class="tm-btn-secondary" (click)="restablecer()">
+        <i class="fas fa-undo"></i> Restablecer
+      </button>
+      <div class="tm-footer-right">
+        <button class="tm-btn-secondary" (click)="cerrar()">Cancelar</button>
+        <button class="tm-btn-primary" (click)="guardar()">
+          <i class="fas fa-save"></i> Guardar cambios
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

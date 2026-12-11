@@ -85,11 +85,24 @@ const DEFAULT_MAPA_PARAMS: ParametrosMapaConfig = {
 
 function buildDefaultConfig(): SistemaConfig {
   return {
-    esquemaActivoId: 'estandar',
+    esquemaActivoId: 'operaciones_7',
     esquemas: [
       {
+        id: 'operaciones_7',
+        nombre: 'Estándar (7 Regiones)',
+        regiones: [
+          { id: 'cap7', nombre: 'Capital', color: '#EF4444', estados: ['Distrito Capital', 'Miranda', 'La Guaira'] },
+          { id: 'cen7', nombre: 'Centro', color: '#F59E0B', estados: ['Apure', 'Aragua', 'Carabobo', 'Guárico'] },
+          { id: 'coc7', nombre: 'Centro-Occidente', color: '#EC4899', estados: ['Lara', 'Portuguesa', 'Cojedes', 'Yaracuy'] },
+          { id: 'and7', nombre: 'Los Andes', color: '#8B5CF6', estados: ['Barinas', 'Mérida', 'Táchira'] },
+          { id: 'occ7', nombre: 'Occidente', color: '#3B82F6', estados: ['Falcón', 'Trujillo', 'Zulia'] },
+          { id: 'ori7', nombre: 'Oriente', color: '#10B981', estados: ['Anzoátegui', 'Delta Amacuro', 'Nueva Esparta', 'Sucre'] },
+          { id: 'gua7', nombre: 'Guayana', color: '#22C55E', estados: ['Amazonas', 'Bolívar', 'Monagas'] },
+        ],
+      },
+      {
         id: 'estandar',
-        nombre: 'Estándar (9 Regiones)',
+        nombre: 'Geográfico (9 Regiones)',
         regiones: [
           { id: 'capital', nombre: 'Capital', color: '#8B5CF6', estados: ['Distrito Capital', 'Miranda', 'La Guaira'] },
           { id: 'central', nombre: 'Central', color: '#EF4444', estados: ['Carabobo', 'Aragua', 'Cojedes'] },
@@ -100,19 +113,6 @@ function buildDefaultConfig(): SistemaConfig {
           { id: 'nororiental', nombre: 'Nororiental', color: '#EC4899', estados: ['Anzoátegui', 'Monagas', 'Sucre'] },
           { id: 'insular', nombre: 'Insular', color: '#06B6D4', estados: ['Nueva Esparta', 'Dependencias Federales'] },
           { id: 'guayana', nombre: 'Guayana', color: '#14B8A6', estados: ['Bolívar', 'Amazonas', 'Delta Amacuro'] },
-        ],
-      },
-      {
-        id: 'operaciones_7',
-        nombre: 'Operaciones / Transporte (7 Regiones)',
-        regiones: [
-          { id: 'cap7', nombre: 'Capital', color: '#EF4444', estados: ['Distrito Capital', 'Miranda', 'La Guaira'] },
-          { id: 'cen7', nombre: 'Central', color: '#F59E0B', estados: ['Aragua', 'Carabobo', 'Guárico', 'Apure', 'Amazonas'] },
-          { id: 'coc7', nombre: 'Centro-Occidente', color: '#EC4899', estados: ['Lara', 'Yaracuy', 'Portuguesa', 'Cojedes'] },
-          { id: 'occ7', nombre: 'Occidente', color: '#3B82F6', estados: ['Zulia', 'Trujillo', 'Falcón'] },
-          { id: 'and7', nombre: 'Andes', color: '#8B5CF6', estados: ['Táchira', 'Barinas', 'Mérida'] },
-          { id: 'ori7', nombre: 'Oriente', color: '#10B981', estados: ['Anzoátegui', 'Sucre', 'Nueva Esparta'] },
-          { id: 'gua7', nombre: 'Guayana', color: '#22C55E', estados: ['Bolívar', 'Monagas'] },
         ],
       },
     ],

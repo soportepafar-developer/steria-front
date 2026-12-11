@@ -43,6 +43,15 @@
         </div>
       </div>
 
+      <!-- Transporte (Parque Automotor) -->
+      <div class="legend-section" *ngIf="gis.capasVisibles().transporte">
+        <div class="legend-section-title">Regiones de Transporte</div>
+        <div class="legend-item-map" *ngFor="let reg of transporteService.transporteSignal()">
+          <span class="color-indicator" [style.backgroundColor]="reg.color"></span>
+          <span class="region-label">{{ reg.region }} ({{ reg.operativos + reg.enTaller }})</span>
+        </div>
+      </div>
+
       <!-- Demografía (antes Población) -->
       <div class="legend-section" *ngIf="gis.capasVisibles().poblacion">
         <div class="legend-section-title">Demografía (Hab.)</div>

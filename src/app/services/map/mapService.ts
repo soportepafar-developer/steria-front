@@ -195,10 +195,16 @@ export class MapService {
 
       const activar = !e[nombre];
       const nuevo = { ...e, [nombre]: activar };
-      // División Política (operaciones) se combina con Demografía, pero es excluyente con Zonas Regionales
-      if (nombre === 'operaciones' && activar) { nuevo.regiones = false; if (!nuevo.poblacion) nuevo.detalleRegiones = []; }
-      if (nombre === 'regiones' && activar) { nuevo.operaciones = false; nuevo.detalleOperaciones = []; }
-            if (nombre === 'operaciones' && !activar) nuevo.detalleOperaciones = [];
+      // Transporte usa su propio esquema de 7 regiones y es excluyente con las demás capas territoriales
+      if (nombre === 'transporte' && activar) {
+        nuevo.regiones = false; nuevo.operaciones = false; nuevo.poblacion = false;
+        nuevo.detalleRegiones = []; nuevo.detalleOperaciones = [];
+      }
+      // División Política (operaciones) se combina con Demografía, pero es excluyente con Zonas Regionales y Transporte
+      if (nombre === 'operaciones' && activar) { nuevo.regiones = false; nuevo.transporte = false; if (!nuevo.poblacion) nuevo.detalleRegiones = []; }
+      if (nombre === 'regiones' && activar) { nuevo.operaciones = false; nuevo.transporte = false; nuevo.detalleOperaciones = []; }
+      if (nombre === 'poblacion' && activar) { nuevo.transporte = false; }
+      if (nombre === 'operaciones' && !activar) nuevo.detalleOperaciones = [];
       // Los totales (detalleRegiones) se comparten entre Regiones y Demografía: solo se limpian si ambas se apagan
       if ((nombre === 'regiones' || nombre === 'poblacion') && !activar && !nuevo.regiones && !nuevo.poblacion) {
         nuevo.detalleRegiones = [];

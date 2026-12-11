@@ -7,6 +7,7 @@ export interface CapasEstado {
   electricidad: boolean;
   vias: boolean;
   poblacion: boolean;
+  transporte: boolean;
   detalleOperaciones: TipoElemento[];
   detalleRegiones: TipoElemento[];
 }
@@ -100,4 +101,13 @@ export interface ProyectoFigura {
   radio?: number;
   color?: string;
   visible?: boolean; // Auxiliar para la UI (👁️)
+}
+
+export interface TransporteRegional {
+  id: string;
+  region: string;
+  color: string;
+  estados: string[];
+  operativos: number;
+  enTaller: number;
 }

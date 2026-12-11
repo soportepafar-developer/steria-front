@@ -154,6 +154,21 @@
             </button>
           </div>
         </div>
+
+        <button class="layer-item" [class.active]="gis.capasVisibles().transporte" (click)="toggle('transporte')"
+          [title]="gis.sidebarColapsado() ? 'Transporte' : ''">
+          <i class="fas fa-truck layer-icon" style="color: #3240A5;"></i>
+          <span *ngIf="!gis.sidebarColapsado()">Transporte</span>
+        </button>
+
+        <div class="subcapas-container mini" *ngIf="gis.capasVisibles().transporte && esAdmin">
+          <div class="section-label-with-btn" *ngIf="!gis.sidebarColapsado()">
+            <span>PARQUE AUTOMOTOR</span>
+            <div class="add-item-btn-circle" (click)="mostrarTransporteModal.set(true)" title="Editar Parque Automotor">
+              <i class="fas fa-pen"></i>
+            </div>
+          </div>
+        </div>
       </div>
     </ng-container>
   </div>
@@ -175,4 +190,7 @@
   <app-search-modal [visible]="mostrarSearchModal()" [esAdmin]="esAdmin" (onClose)="mostrarSearchModal.set(false)"
     (onEdit)="onEditFromSearch($event)">
   </app-search-modal>
+
+  <app-transporte-modal [visible]="mostrarTransporteModal()" (onClose)="mostrarTransporteModal.set(false)">
+  </app-transporte-modal>
 </div>

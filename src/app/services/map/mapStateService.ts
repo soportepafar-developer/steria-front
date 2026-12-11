@@ -11,6 +11,7 @@ export class MapStateService {
     electricidad: false,
     vias: false,
     poblacion: false,
+    transporte: false,
     detalleOperaciones: [],
     detalleRegiones: []
   });

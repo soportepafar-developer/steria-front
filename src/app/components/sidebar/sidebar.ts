@@ -10,6 +10,7 @@ import { ConfigService } from '../../services/config/configService';
 import { RouterModule } from '@angular/router';
 import { AddElementComponent } from '../add-element/add-element';
 import { SearchModal } from '../search-modal/search-modal';
+import { TransporteModal } from '../transporte-modal/transporte-modal';
 
 @Component({
   selector: 'app-sidebar',
@@ -22,6 +23,7 @@ import { SearchModal } from '../search-modal/search-modal';
     RouterModule,
     AddElementComponent,
     SearchModal,
+    TransporteModal,
   ],
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -35,6 +37,7 @@ export class Sidebar {
 
   mostrarForm = signal(false);
   mostrarSearchModal = signal(false);
+  mostrarTransporteModal = signal(false);
   tipoEdicion: TipoElemento = 'ninguno';
   itemAEditar: any = null;
 

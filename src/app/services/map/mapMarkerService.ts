@@ -3,6 +3,7 @@ import * as L from 'leaflet';
 import { TipoElemento } from '../../models/gis';
 import { GisService as Gis } from '../gis/gisService';
 import { ElementRendererService } from '../element/elementRendererService';
+import { TransporteService } from '../transporte/transporteService';
 
 export interface MarkerRenderContext {
   map: L.Map;
@@ -23,6 +24,7 @@ export interface MarkerRenderContext {
 export class MapMarkerService {
   private gis = inject(Gis);
   private renderer = inject(ElementRendererService);
+  private transporteService = inject(TransporteService);
 
   renderParroquiaTotals(
     tipos: TipoElemento[],
@@ -103,6 +105,60 @@ export class MapMarkerService {
         agenteBreakdown,
         { minDistance: 45, baseRadius: 12, stepRadius: 3, maxAttempts: 15, baseZIndex: 1000 },
       );
+    });
+  }
+
+  renderTransporteTotals(map: L.Map, layerAggregated: L.LayerGroup): void {
+    this.transporteService.transporteSignal().forEach((reg) => {
+      const centro = this.transporteService.getCentroRegion(reg);
+      const total = (Number(reg.operativos) || 0) + (Number(reg.enTaller) || 0);
+      if (!centro || total <= 0) return;
+      const pct = Math.round(((Number(reg.operativos) || 0) / total) * 1000) / 10;
+
+      const icon = L.divIcon({
+        html: `<div class="badge-group level-region">
+          <div class="badge-item" style="--bg-color: ${reg.color}">
+            <i class="fas fa-truck"></i>
+            <span>${total}</span>
+          </div>
+        </div>`,
+        className: 'custom-badge-container',
+        iconSize: [40, 40],
+        iconAnchor: [20, 20],
+      });
+
+      const popupHtml = `
+        <div class="pagg">
+          <div class="pagg-header" style="background: linear-gradient(135deg, ${reg.color} 0%, ${reg.color}cc 100%)">
+            <i class="fas fa-truck"></i>
+            <span>Parque Automotor · ${reg.region}</span>
+          </div>
+          <div class="pagg-body">
+            <div class="pagg-row">
+              <span class="pagg-dot" style="background:#10B981"></span>
+              <span class="pagg-label">Operativos</span>
+              <strong class="pagg-val">${reg.operativos}</strong>
+            </div>
+            <div class="pagg-row">
+              <span class="pagg-dot" style="background:#F59E0B"></span>
+              <span class="pagg-label">En Taller</span>
+              <strong class="pagg-val">${reg.enTaller}</strong>
+            </div>
+            <div class="pagg-row">
+              <span class="pagg-dot" style="background:${reg.color}"></span>
+              <span class="pagg-label">Total Flota</span>
+              <strong class="pagg-val">${total} (${pct}% op.)</strong>
+            </div>
+          </div>
+        </div>`;
+
+      L.marker([centro.lat, centro.lng], {
+        icon,
+        zIndexOffset: 2000,
+        pane: 'elementsPane',
+      })
+        .bindPopup(popupHtml)
+        .addTo(layerAggregated);
     });
   }
 

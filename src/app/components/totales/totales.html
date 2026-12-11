@@ -1,4 +1,38 @@
-<div class="stats-floating-bar" *ngIf="visible()">
+<div class="stats-floating-bar" *ngIf="visible() && gis.capasVisibles().transporte">
+  <div class="stat-item">
+    <div class="icon-circle green"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-texts">
+      <span class="label">OPERATIVOS</span>
+      <span class="value">{{ formatear(transporte.totalOperativos()) }}</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="stat-item">
+    <div class="icon-circle orange"><i class="fas fa-wrench"></i></div>
+    <div class="stat-texts">
+      <span class="label">EN TALLER</span>
+      <span class="value">{{ formatear(transporte.totalEnTaller()) }}</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="stat-item">
+    <div class="icon-circle blue"><i class="fas fa-truck"></i></div>
+    <div class="stat-texts">
+      <span class="label">TOTAL FLOTA</span>
+      <span class="value">{{ formatear(transporte.totalGeneral()) }}</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="stat-item">
+    <div class="icon-circle pink"><i class="fas fa-chart-pie"></i></div>
+    <div class="stat-texts">
+      <span class="label">OPERATIVIDAD</span>
+      <span class="value">{{ transporte.porcentajeOperatividad() }}%</span>
+    </div>
+  </div>
+</div>
+
+<div class="stats-floating-bar" *ngIf="visible() && !gis.capasVisibles().transporte">
   <!-- Radio Bases -->
   <div class="stat-item clickable" *ngIf="config.isElementoVisible('antenas')" [class.active]="esActivo('antenas')" [class.dimmed]="hayFiltroActivo() && !esActivo('antenas')" (click)="toggleElemento('antenas')" title="Mostrar/ocultar Radio Bases">
     <div class="icon-circle pink" [style.backgroundColor]="(config.getElementoConfig('antenas')?.color || '#FF1493') + '1a'" [style.color]="config.getElementoConfig('antenas')?.color || '#FF1493'">
